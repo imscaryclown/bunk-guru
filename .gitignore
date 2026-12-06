@@ -1,0 +1,65 @@
+# Built application files
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Files for the ART/Dalvik VM
+*.class
+
+# Generated files
+bin/
+gen/
+out/
+release/
+
+# Gradle files
+.gradle/
+build/
+*/build/
+
+# Local configuration & secrets (NEVER commit)
+local.properties
+local.properties.*
+!local.properties.example
+*.env
+.env*
+secrets.properties
+keystore.properties
+signing.properties
+google-services.json
+*.secret
+
+# IntelliJ / Android Studio / VS Code
+*.iml
+.idea/
+.vscode/
+captures/
+.navigation/
+.externalNativeBuild/
+.cxx/
+
+# Kotlin
+.kotlin/
+
+# Keystore & certificate files
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+
+# Logs & heap dumps
+*.log
+*.hprof
+hs_err_pid*
+
+# Internal migration & planning docs
+CHECKPOINT.md
+MIGRATION_PLAN.md
+liquid_glass_implementation.md
+
+# macOS / Windows OS files
+.DS_Store
+Thumbs.db

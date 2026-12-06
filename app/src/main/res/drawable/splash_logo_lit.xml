@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static final frame of Bunk Guru's splash mark (graduation cap + open book) in light palette. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <group android:name="book">
+        <path
+            android:name="book_upper"
+            android:pathData="M99.50,165.00 C112.50,158.50 129.00,159.00 144.00,169.50 C159.00,159.00 175.50,158.50 188.50,165.00 C191.60,165.60 191.60,169.80 188.50,170.40 C175.50,163.90 159.00,164.40 144.00,174.90 C129.00,164.40 112.50,163.90 99.50,170.40 C96.39,169.80 96.39,165.60 99.50,165.00 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endX="199"
+                    android:endY="186"
+                    android:startX="89"
+                    android:startY="96"
+                    android:type="linear">
+                    <item android:color="#FF4F46E5" android:offset="0" />
+                    <item android:color="#FF9333EA" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path
+            android:name="book_lower"
+            android:pathData="M93.50,175.00 C106.50,168.50 129.00,169.00 144.00,180.50 C159.00,169.00 181.50,168.50 194.50,175.00 C197.60,175.60 197.60,179.80 194.50,180.40 C181.50,173.90 159.00,174.40 144.00,185.90 C129.00,174.40 106.50,173.90 93.50,180.40 C90.39,179.80 90.39,175.60 93.50,175.00 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endX="199"
+                    android:endY="186"
+                    android:startX="89"
+                    android:startY="96"
+                    android:type="linear">
+                    <item android:color="#FF4F46E5" android:offset="0" />
+                    <item android:color="#FF9333EA" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+    <group android:name="cap">
+        <path
+            android:name="cap_fill"
+            android:pathData="M141.72,97.02 Q144.00,96.00 146.28,97.02 L166.94,106.22 Q168.31,106.83 167.25,107.89 L142.06,133.08 Q140.50,134.64 138.94,133.08 L129.18,123.32 C124.94,119.08 118.58,125.44 122.82,129.68 L138.24,145.10 Q140.50,147.36 142.76,145.10 L176.05,111.81 Q177.11,110.75 178.48,111.36 L194.89,118.67 Q199.00,120.50 194.91,122.37 L175.00,131.50 L175.00,143.00 Q175.00,146.50 171.75,147.81 L147.25,157.69 Q144.00,159.00 140.75,157.69 L116.25,147.81 Q113.00,146.50 113.00,143.00 L113.00,131.50 L93.09,122.37 Q89.00,120.50 93.11,118.67 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endX="199"
+                    android:endY="186"
+                    android:startX="89"
+                    android:startY="96"
+                    android:type="linear">
+                    <item android:color="#FF4F46E5" android:offset="0" />
+                    <item android:color="#FF9333EA" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+    <group android:name="tassel">
+        <path
+            android:name="tassel_fill"
+            android:pathData="M98.74,123.30 Q99.20,123.50 99.20,124.00 L99.20,139.50 Q99.20,140.50 99.41,141.48 L101.42,150.74 Q101.80,152.50 100.00,152.50 L95.00,152.50 Q93.20,152.50 93.58,150.74 L95.59,141.48 Q95.80,140.50 95.80,139.50 L95.80,122.50 Q95.80,122.00 96.26,122.20 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endX="199"
+                    android:endY="186"
+                    android:startX="89"
+                    android:startY="96"
+                    android:type="linear">
+                    <item android:color="#FF4F46E5" android:offset="0" />
+                    <item android:color="#FF9333EA" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+</vector>
