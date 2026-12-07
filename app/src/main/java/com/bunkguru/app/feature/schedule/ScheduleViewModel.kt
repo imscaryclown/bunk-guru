@@ -62,7 +62,26 @@ class ScheduleViewModel @Inject constructor(
 
     fun selectDay(dayIndex: Int) {
         val clamped = dayIndex.coerceIn(0, 6)
-        localState.update { it.copy(selectedDay = clamped) }
+        localState.update { state ->
+            val dir = when {
+                clamped > state.selectedDay -> 1
+                clamped < state.selectedDay -> -1
+                else -> 0
+            }
+            state.copy(selectedDay = clamped, dayDirection = dir)
+        }
+    }
+
+    fun refresh() {
+        if (localState.value.isRefreshing) return
+        viewModelScope.launch {
+            localState.update { it.copy(isRefreshing = true) }
+            when (val result = attendanceRepository.syncFromCloud(force = true)) {
+                is AppResult.Error -> _events.send(UiEvent.ShowMessage(result.message))
+                is AppResult.Success -> Unit
+            }
+            localState.update { it.copy(isRefreshing = false) }
+        }
     }
 
     fun notifyMissingSubjects() {

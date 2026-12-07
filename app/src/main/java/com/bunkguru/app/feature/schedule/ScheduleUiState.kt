@@ -15,9 +15,11 @@ data class WeekDayPill(
 
 data class ScheduleUiState(
     val selectedDay: Int = TimeFormatter.dayOfWeekIndex(LocalDate.now()),
+    val dayDirection: Int = 0,
     val weekDays: List<WeekDayPill> = buildCurrentWeekDays(),
     val subjects: List<Subject> = emptyList(),
     val scheduleSlots: List<ScheduleSlot> = emptyList(),
+    val isRefreshing: Boolean = false,
     val isLoaded: Boolean = false,
     val showSkeleton: Boolean = false,
     val generatedShareCode: String = "",
@@ -29,6 +31,9 @@ data class ScheduleUiState(
         get() = scheduleSlots
             .filter { it.dayOfWeek == selectedDay }
             .sortedBy { it.time }
+
+    val slotCountsByDay: Map<Int, Int>
+        get() = scheduleSlots.groupingBy { it.dayOfWeek }.eachCount()
 
     companion object {
         val DAY_LABELS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
