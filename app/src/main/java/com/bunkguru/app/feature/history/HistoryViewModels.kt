@@ -15,7 +15,9 @@ import com.bunkguru.app.data.model.Subject
 import com.bunkguru.app.data.repository.AttendanceRepository
 import com.bunkguru.app.data.repository.ProfileRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
 import java.time.YearMonth
+import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.Channel
@@ -31,8 +33,13 @@ import kotlinx.coroutines.launch
 
 data class CalendarHeatmapUiState(
     val currentMonth: YearMonth = YearMonth.now(),
+    val selectedDate: LocalDate = LocalDate.now(),
+    val monthDirection: Int = 0,
     val groupedByDate: Map<String, List<HistoryEntry>> = emptyMap(),
     val monthStats: CalendarMonthStats = CalendarMonthStats(0, 0, 0.0),
+    val monthAttendedCount: Int = 0,
+    val monthTotalCount: Int = 0,
+    val monthBunkedCount: Int = 0,
     val isRefreshing: Boolean = false,
     val isLoaded: Boolean = false,
     val showSkeleton: Boolean = false,
@@ -62,6 +69,8 @@ class CalendarHeatmapViewModel @Inject constructor(
             currentMonth = local.currentMonth,
             syncing = syncing,
             isRefreshing = local.isRefreshing,
+            selectedDate = local.selectedDate,
+            monthDirection = local.monthDirection,
         )
     }
         .flowOn(defaultDispatcher)
@@ -79,6 +88,8 @@ class CalendarHeatmapViewModel @Inject constructor(
         if (subjects == null || slots == null || responses == null) {
             return CalendarHeatmapUiState(
                 currentMonth = local.currentMonth,
+                selectedDate = local.selectedDate,
+                monthDirection = local.monthDirection,
                 isLoaded = false,
             )
         }
@@ -89,11 +100,60 @@ class CalendarHeatmapViewModel @Inject constructor(
             currentMonth = local.currentMonth,
             syncing = attendanceRepository.isSyncing.value,
             isRefreshing = local.isRefreshing,
+            selectedDate = local.selectedDate,
+            monthDirection = local.monthDirection,
         )
     }
 
     fun changeMonth(deltaMonths: Long) {
-        localState.update { it.copy(currentMonth = it.currentMonth.plusMonths(deltaMonths)) }
+        if (deltaMonths == 0L) return
+        localState.update { state ->
+            val nextMonth = state.currentMonth.plusMonths(deltaMonths)
+            val today = LocalDate.now()
+            val nextSelected = if (nextMonth == YearMonth.from(today)) {
+                today
+            } else {
+                nextMonth.atDay(1)
+            }
+            state.copy(
+                currentMonth = nextMonth,
+                selectedDate = nextSelected,
+                monthDirection = if (deltaMonths > 0) 1 else -1,
+            )
+        }
+    }
+
+    fun selectDay(date: LocalDate) {
+        localState.update { state ->
+            val targetMonth = YearMonth.from(date)
+            val direction = when {
+                targetMonth.isAfter(state.currentMonth) -> 1
+                targetMonth.isBefore(state.currentMonth) -> -1
+                else -> state.monthDirection
+            }
+            state.copy(
+                currentMonth = targetMonth,
+                selectedDate = date,
+                monthDirection = direction,
+            )
+        }
+    }
+
+    fun jumpToToday() {
+        val today = LocalDate.now()
+        val todayMonth = YearMonth.from(today)
+        localState.update { state ->
+            val direction = when {
+                todayMonth.isAfter(state.currentMonth) -> 1
+                todayMonth.isBefore(state.currentMonth) -> -1
+                else -> 0
+            }
+            state.copy(
+                currentMonth = todayMonth,
+                selectedDate = today,
+                monthDirection = direction,
+            )
+        }
     }
 
     fun refresh() {
@@ -131,6 +191,8 @@ class CalendarHeatmapViewModel @Inject constructor(
 
     private data class CalendarLocalState(
         val currentMonth: YearMonth = YearMonth.now(),
+        val selectedDate: LocalDate = LocalDate.now(),
+        val monthDirection: Int = 0,
         val isRefreshing: Boolean = false,
     )
 }
@@ -271,6 +333,8 @@ internal fun computeCalendarHeatmapUiState(
     currentMonth: YearMonth,
     syncing: Boolean,
     isRefreshing: Boolean,
+    selectedDate: LocalDate = LocalDate.now(),
+    monthDirection: Int = 0,
 ): CalendarHeatmapUiState {
     val baseEntries = AttendanceHistoryProcessor.buildExplicitAndBackfilledEntries(
         responsesByDate = responses,
@@ -284,10 +348,36 @@ internal fun computeCalendarHeatmapUiState(
         subjects = subjects,
     )
     val stats = AttendanceHistoryProcessor.computeCalendarMetrics(grouped, currentMonth)
+
+    val monthPrefix = String.format(Locale.US, "%04d-%02d", currentMonth.year, currentMonth.monthValue)
+    var monthTotal = 0
+    var monthAttended = 0
+    var monthBunked = 0
+    for ((dateKey, entries) in grouped) {
+        if (!dateKey.startsWith(monthPrefix)) continue
+        for (entry in entries) {
+            val resp = entry.response
+            if (resp != null && !entry.isMissed) {
+                if (resp.lectureHappened) {
+                    monthTotal += 1
+                    if (resp.attended) monthAttended += 1 else monthBunked += 1
+                }
+            } else if (entry.isMissed) {
+                monthTotal += 1
+                monthBunked += 1
+            }
+        }
+    }
+
     return CalendarHeatmapUiState(
         currentMonth = currentMonth,
+        selectedDate = selectedDate,
+        monthDirection = monthDirection,
         groupedByDate = grouped,
         monthStats = stats,
+        monthAttendedCount = monthAttended,
+        monthTotalCount = monthTotal,
+        monthBunkedCount = monthBunked,
         isRefreshing = isRefreshing,
         isLoaded = true,
         showSkeleton = subjects.isEmpty() && slots.isEmpty() && responses.isEmpty() && syncing,

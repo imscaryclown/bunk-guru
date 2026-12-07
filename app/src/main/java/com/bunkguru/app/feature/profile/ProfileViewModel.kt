@@ -8,6 +8,8 @@ import com.bunkguru.app.core.common.AppResult
 import com.bunkguru.app.core.common.ImageUtils
 import com.bunkguru.app.core.common.IoDispatcher
 import com.bunkguru.app.core.common.UiEvent
+import com.bunkguru.app.core.domain.math.AttendanceMath
+import com.bunkguru.app.data.model.Profile
 import com.bunkguru.app.data.model.ScheduleSlot
 import com.bunkguru.app.data.model.SharedBatchData
 import com.bunkguru.app.data.model.Subject
@@ -48,12 +50,26 @@ class ProfileViewModel @Inject constructor(
         profileRepository.observeProfile(),
         profileRepository.observeDarkModePreference(),
         attendanceRepository.isSyncing,
+        attendanceRepository.observeSubjects(),
+        attendanceRepository.observeScheduleSlots(),
         localState,
-    ) { profile, darkPref, syncing, local ->
+    ) { values ->
+        @Suppress("UNCHECKED_CAST")
+        val profile = values[0] as Profile?
+        val darkPref = values[1] as Boolean?
+        val syncing = values[2] as Boolean
+        @Suppress("UNCHECKED_CAST")
+        val subjects = values[3] as List<Subject>
+        @Suppress("UNCHECKED_CAST")
+        val slots = values[4] as List<ScheduleSlot>
+        val local = values[5] as ProfileLocalState
+
         buildProfileUiState(
             profile = profile,
             darkPref = darkPref,
             syncing = syncing,
+            subjects = subjects,
+            slots = slots,
             local = local,
         )
     }.stateIn(
@@ -72,31 +88,54 @@ class ProfileViewModel @Inject constructor(
             profile = profileRepository.currentProfileSnapshot(),
             darkPref = profileRepository.currentDarkModePreferenceSnapshot(),
             syncing = attendanceRepository.isSyncing.value,
+            subjects = attendanceRepository.currentSubjectsSnapshot().orEmpty(),
+            slots = attendanceRepository.currentScheduleSlotsSnapshot().orEmpty(),
             local = localState.value,
         )
     }
 
     private fun buildProfileUiState(
-        profile: com.bunkguru.app.data.model.Profile?,
+        profile: Profile?,
         darkPref: Boolean?,
         syncing: Boolean,
+        subjects: List<Subject>,
+        slots: List<ScheduleSlot>,
         local: ProfileLocalState,
-    ): ProfileUiState = computeProfileUiState(
-        profile = profile,
-        darkModePreference = darkPref,
-        syncing = syncing,
-    ).copy(
-        isUploadingAvatar = local.isUploadingAvatar,
-        generatedShareCode = local.generatedShareCode,
-        isGeneratingCode = local.isGeneratingCode,
-        isLoadingShareCode = local.isLoadingShareCode,
-        pendingBatchSync = local.pendingBatchSync,
-        isScanningAttendance = local.isScanningAttendance,
-        scanMessage = local.scanMessage,
-        scannedAttendanceOverrides = local.scannedAttendanceOverrides,
-        isCommittingBatch = local.isCommittingBatch,
-        successDialogStats = local.successDialogStats,
-    )
+    ): ProfileUiState {
+        var totalClasses = 0
+        var attendedClasses = 0
+        for (subject in subjects) {
+            totalClasses += subject.totalClasses + subject.practicalTotal
+            attendedClasses += subject.attendedClasses + subject.practicalAttended
+        }
+        val overallPct = if (totalClasses > 0) {
+            AttendanceMath.currentPercent(attendedClasses, totalClasses)
+        } else {
+            null
+        }
+
+        return computeProfileUiState(
+            profile = profile,
+            darkModePreference = darkPref,
+            syncing = syncing,
+        ).copy(
+            isUploadingAvatar = local.isUploadingAvatar,
+            generatedShareCode = local.generatedShareCode,
+            isGeneratingCode = local.isGeneratingCode,
+            isLoadingShareCode = local.isLoadingShareCode,
+            pendingBatchSync = local.pendingBatchSync,
+            isScanningAttendance = local.isScanningAttendance,
+            scanMessage = local.scanMessage,
+            scannedAttendanceOverrides = local.scannedAttendanceOverrides,
+            isCommittingBatch = local.isCommittingBatch,
+            successDialogStats = local.successDialogStats,
+            subjectCount = subjects.size,
+            weeklySlotCount = slots.size,
+            overallPercent = overallPct,
+            isSyncing = syncing,
+            isCloudConnected = authRepository.isAuthenticated(),
+        )
+    }
 
     fun isAuthenticated(): Boolean = authRepository.isAuthenticated()
 
@@ -372,6 +411,24 @@ class ProfileViewModel @Inject constructor(
     fun notifyPdfComingSoon() {
         viewModelScope.launch {
             _events.send(UiEvent.ShowMessage("PDF export coming soon! 📑"))
+        }
+    }
+
+    fun syncNow() {
+        if (!authRepository.isAuthenticated()) {
+            viewModelScope.launch {
+                _events.send(UiEvent.ShowMessage("Sign in online to sync with cloud backup."))
+            }
+            return
+        }
+        if (attendanceRepository.isSyncing.value) return
+        viewModelScope.launch {
+            when (val result = attendanceRepository.syncFromCloud(force = true)) {
+                is AppResult.Success -> _events.send(
+                    UiEvent.ShowMessage("Cloud backup is up to date", isSuccess = true),
+                )
+                is AppResult.Error -> _events.send(UiEvent.ShowMessage(result.message))
+            }
         }
     }
 

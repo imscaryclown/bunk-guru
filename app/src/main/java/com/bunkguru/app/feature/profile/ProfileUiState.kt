@@ -19,6 +19,11 @@ data class ProfileUiState(
     val scannedAttendanceOverrides: Map<String, Pair<Int, Int>>? = null,
     val isCommittingBatch: Boolean = false,
     val successDialogStats: Pair<Int, Int>? = null,
+    val subjectCount: Int = 0,
+    val weeklySlotCount: Int = 0,
+    val overallPercent: Double? = null,
+    val isSyncing: Boolean = false,
+    val isCloudConnected: Boolean = false,
 ) {
     val displayName: String
         get() = profile?.displayName?.takeIf { it.isNotBlank() }

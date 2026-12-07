@@ -189,6 +189,8 @@ class ScreenLoadHydrationTest {
         assertTrue(cal.isLoaded)
         assertFalse(cal.showSkeleton)
         assertTrue(cal.groupedByDate.containsKey("2026-12-01"))
+        assertEquals(1, cal.monthAttendedCount)
+        assertTrue(cal.monthTotalCount >= 1)
 
         val hist = computeHistoryUiState(
             profile = Profile(id = "u-1", displayName = "Alfaaz"),
